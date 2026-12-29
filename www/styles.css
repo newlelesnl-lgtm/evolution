@@ -457,10 +457,10 @@ input[aria-invalid="true"], fieldset[aria-invalid="true"] { border-color: var(--
 .pilha { display: flex; gap: 2px; height: 22px; border-radius: 4px; overflow: hidden; }
 .pilha span { flex-basis: 0; min-width: 4px; }
 .analise-lista { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 12px; }
-.analise-lista li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: baseline; }
-.analise-nome { font-weight: 600; overflow-wrap: anywhere; }
-.analise-valor { font-weight: 600; white-space: nowrap; }
-.analise-valor small { display: inline-block; min-width: 3em; text-align: right; font-size: .9rem; font-weight: 500; color: var(--suave); }
-.chave { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 3px; }
+.analise-lista li { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: baseline; }
+.analise-nome { display: flex; align-items: baseline; font-size: .94rem; font-weight: 600; overflow-wrap: anywhere; }
+.analise-valor { font-size: .94rem; font-weight: 600; white-space: nowrap; }
+.analise-valor small { display: inline-block; min-width: 2.7em; text-align: right; font-size: .9rem; font-weight: 500; color: var(--suave); }
+.chave { flex: none; width: 12px; height: 12px; margin-right: 8px; border-radius: 3px; }
 .barra-area { grid-column: 1 / -1; height: 10px; }
 .barra-area span { display: block; height: 100%; min-width: 4px; border-radius: 0 4px 4px 0; }

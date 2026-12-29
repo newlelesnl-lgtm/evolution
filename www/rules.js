@@ -602,18 +602,113 @@
       delete resto[blocoId];
       if (Object.keys(resto).length) registros[d] = resto;
     }
-    return { ...estado, blocos: estado.blocos.filter((b) => b.id !== blocoId), registros };
+    const novo = { ...estado, blocos: estado.blocos.filter((b) => b.id !== blocoId), registros };
+    if (estado.lembretes) {
+      const itens = { ...estado.lembretes.blocos.itens };
+      delete itens[blocoId];
+      novo.lembretes = { ...estado.lembretes, blocos: { ...estado.lembretes.blocos, itens } };
+    }
+    return novo;
   }
 
+  const lerTema = (tema) => (tema === 'claro' ? 'claro' : 'escuro');
+
   function estadoInicial() {
-    return { areas: AREAS_PADRAO.map((a) => ({ ...a })), blocos: [], registros: {}, resgates: {}, agua: aguaInicial() };
+    return { areas: AREAS_PADRAO.map((a) => ({ ...a })), blocos: [], registros: {}, resgates: {}, agua: aguaInicial(), lembretes: lembretesPadrao(), tema: 'escuro' };
   }
 
   function paraBackup(estado) {
-    return { versao: 1, areas: estado.areas, blocos: estado.blocos, registros: estado.registros, resgates: estado.resgates || {}, agua: estado.agua || aguaInicial() };
+    return { versao: 1, areas: estado.areas, blocos: estado.blocos, registros: estado.registros, resgates: estado.resgates || {}, agua: estado.agua || aguaInicial(), lembretes: estado.lembretes || lembretesPadrao(), tema: lerTema(estado.tema) };
   }
 
   /** Valida um backup (objeto ou texto JSON). Retorna { ok, estado } ou { ok: false, erro }. */
+  // ---------- Lembretes ----------
+  // lembretes = { blocos: { ligado, itens: { blocoId: { ligado, hora } } }, agua: {...}, noite: {...} }.
+  // Um bloco sem item segue o próprio horário de início.
+
+  const DIAS_DE_LEMBRETES = 7;
+  const MAX_LEMBRETES = 200; // o Android limita os alarmes por app
+  const INTERVALOS_AGUA = [30, 60, 90, 120, 180, 240];
+  const horaValida = (h) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(h || ''));
+
+  function lembretesPadrao() {
+    return {
+      blocos: { ligado: false, itens: {} },
+      agua: { ligado: false, inicio: '09:00', fim: '21:00', intervalo: 120 },
+      noite: { ligado: false, hora: '21:30' },
+    };
+  }
+
+  function lembreteDoBloco(lembretes, bloco) {
+    const item = lembretes.blocos.itens[bloco.id] || {};
+    return { ligado: item.ligado !== false, hora: item.hora || bloco.inicio };
+  }
+
+  /** Muda o lembrete de um bloco. Escolher o horário de início volta a seguir o bloco. */
+  function mudarLembreteDoBloco(lembretes, bloco, mudanca) {
+    const item = { ...lembretes.blocos.itens[bloco.id], ...mudanca };
+    if (item.hora === bloco.inicio) delete item.hora;
+    return { ...lembretes, blocos: { ...lembretes.blocos, itens: { ...lembretes.blocos.itens, [bloco.id]: item } } };
+  }
+
+  /** Retorna a mensagem de erro ou null. */
+  function validarLembretes(l) {
+    if (!horaValida(l.agua.inicio) || !horaValida(l.agua.fim) || !horaValida(l.noite.hora)) return 'Escolha um horário.';
+    if (l.agua.fim <= l.agua.inicio) return 'O último aviso de água precisa ser depois do primeiro.';
+    return null;
+  }
+
+  /** Lê os lembretes de um backup; o que faltar ou for inválido volta ao padrão. */
+  function lerLembretes(obj) {
+    const p = lembretesPadrao();
+    if (!obj || typeof obj !== 'object') return p;
+    const { blocos = {}, agua = {}, noite = {} } = obj;
+    const itens = {};
+    for (const [id, x] of Object.entries((blocos && blocos.itens) || {})) {
+      if (!x || typeof x !== 'object') continue;
+      itens[id] = { ...(typeof x.ligado === 'boolean' && { ligado: x.ligado }), ...(horaValida(x.hora) && { hora: x.hora }) };
+    }
+    const lido = {
+      blocos: { ligado: Boolean(blocos && blocos.ligado), itens },
+      agua: { ...p.agua, ...agua, ligado: Boolean(agua && agua.ligado) },
+      noite: { ...p.noite, ...noite, ligado: Boolean(noite && noite.ligado) },
+    };
+    if (!INTERVALOS_AGUA.includes(lido.agua.intervalo)) lido.agua.intervalo = p.agua.intervalo;
+    return validarLembretes(lido) ? { ...p, blocos: lido.blocos } : lido;
+  }
+
+  /**
+   * Avisos dos próximos 7 dias, a partir de `agora` (Date), em ordem.
+   * Não avisa de bloco já marcado, de água com a meta batida nem de dia sem bloco pendente.
+   */
+  function proximosLembretes(estado, agora) {
+    const l = estado.lembretes;
+    const hoje = isoDe(agora);
+    const avisos = [];
+    const incluir = (dia, minutos, titulo, texto) => {
+      const quando = dataDeIso(dia);
+      quando.setHours(0, minutos, 0, 0);
+      if (quando > agora) avisos.push({ quando, titulo, texto });
+    };
+    for (let i = 0; i < DIAS_DE_LEMBRETES; i++) {
+      const dia = somarDias(hoje, i);
+      const pendentes = blocosDoDia(estado.blocos, dia).filter((b) => !(estado.registros[dia] || {})[b.id]);
+      if (l.blocos.ligado) {
+        for (const b of pendentes) {
+          const x = lembreteDoBloco(l, b);
+          if (x.ligado) incluir(dia, minutosDe(x.hora), b.titulo, `${b.inicio}, ${formatarDuracao(b.duracao)}`);
+        }
+      }
+      const agua = aguaDoDia(estado.agua, dia);
+      if (l.agua.ligado && !agua.concluida) {
+        const texto = agua.temRegistro ? `Faltam ${formatarVolume(agua.meta - agua.total)} para a meta de hoje.` : `Sua meta de hoje é ${formatarVolume(agua.meta)}.`;
+        for (let m = minutosDe(l.agua.inicio); m <= minutosDe(l.agua.fim); m += l.agua.intervalo) incluir(dia, m, 'Hora de beber água', texto);
+      }
+      if (l.noite.ligado && pendentes.length) incluir(dia, minutosDe(l.noite.hora), 'Ainda há blocos sem marcar', 'Marque o que você fez antes da meia-noite.');
+    }
+    return avisos.sort((a, b) => a.quando - b.quando).slice(0, MAX_LEMBRETES);
+  }
+
   // ---------- Análise de tempo ----------
   // Cada área tem um grupo; a análise soma os minutos dos blocos feitos por grupo e por área.
 
@@ -705,6 +800,8 @@
         registros: obj.registros,
         resgates: obj.resgates && typeof obj.resgates === 'object' ? obj.resgates : {},
         agua,
+        lembretes: lerLembretes(obj.lembretes),
+        tema: lerTema(obj.tema),
       },
     };
   }
@@ -719,6 +816,7 @@
     missoesDoDia, resgatarMissao,
     conquistas, dicaDoDia,
     validarNomeArea, validarBloco, excluirArea, excluirBloco,
+    INTERVALOS_AGUA, lembretesPadrao, lembreteDoBloco, mudarLembreteDoBloco, validarLembretes, proximosLembretes,
     GRUPOS, grupoSugerido, analiseDeTempo, moverPeriodo, formatarDuracao,
     XP_DA_AGUA, META_AGUA, aguaInicial, aguaDoDia, beberAgua, desfazerAgua, validarMetaAgua, mudarMetaAgua, formatarVolume,
     estadoInicial, paraBackup, lerBackup,

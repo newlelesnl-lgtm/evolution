@@ -22,8 +22,8 @@ Mudou uma regra? Altere primeiro `www/rules.js` e os testes, e só depois as tel
 
 ## Estado atual
 
-- Versão 1.5 instalada e em uso no celular do Wendel. Etapas 0 a 7 do PLAN feitas; a Etapa 8 (teste no aparelho) está em andamento.
-- Abas: Hoje, Rotina, Análise, Conquistas e Resumo. O calendário abre ao tocar na data do topo.
+- Versão 1.5 confirmada no celular do Wendel; a 1.6 (lembretes) está em teste. Etapas 0 a 7 do PLAN feitas; a Etapa 8 (teste no aparelho) está em andamento.
+- Abas: Hoje, Rotina, Análise, Conquistas e Resumo. O calendário abre ao tocar na data do topo, e Configurações pelo botão ao lado do nível.
 - `tests/rules.test.js` cobre as regras. A interface é conferida manualmente, em 360 px de largura.
 - A cada APK novo, aumente `versionCode` e `versionName` em `android/app/build.gradle` e a versão em `package.json`.
 - Branches: `main` tem a versão publicada; as mudanças novas entram em `desenvolvimento`.

@@ -156,7 +156,7 @@ test('validações de bloco e área', () => {
 });
 
 test('backup com versao 1 reproduz o estado', () => {
-  const estado = { areas, blocos: [b1], registros: { '2026-12-28': { b1: 'feito' } }, resgates: { '2026-12-28': { blocos: 30 } }, agua: { meta: 2500, dias: { '2026-12-28': { meta: 2000, goles: [500, 300] } } } };
+  const estado = { areas, blocos: [b1], registros: { '2026-12-28': { b1: 'feito' } }, resgates: { '2026-12-28': { blocos: 30 } }, agua: { meta: 2500, dias: { '2026-12-28': { meta: 2000, goles: [500, 300] } } }, lembretes: { ...R.lembretesPadrao(), blocos: { ligado: true, itens: { b1: { ligado: false, hora: '07:30' } } } }, tema: 'claro' };
   const texto = JSON.stringify(R.paraBackup(estado));
   assert.equal(JSON.parse(texto).versao, 1);
   const lido = R.lerBackup(texto);
@@ -228,7 +228,7 @@ test('validação e backup do bloco de um dia só', () => {
   assert.ok(R.validarBloco(unico, '2026-12-29').data);
   assert.ok(R.validarBloco({ ...unico, data: '' }).data);
   assert.ok(R.validarBloco({ ...unico, data: '2026-02-31' }).data);
-  const estado = { areas, blocos: [unico], registros: { '2026-12-28': { u: 'feito' } }, resgates: {}, agua: R.aguaInicial() };
+  const estado = { areas, blocos: [unico], registros: { '2026-12-28': { u: 'feito' } }, resgates: {}, agua: R.aguaInicial(), lembretes: R.lembretesPadrao(), tema: 'escuro' };
   assert.deepEqual(R.lerBackup(JSON.stringify(R.paraBackup(estado))).estado, estado);
 });
 
@@ -338,4 +338,44 @@ test('grupo da área: sugerido pelo nome e preenchido em dados antigos', () => {
     ['lazer', 'lazer', 'desenvolvimento', 'desenvolvimento', 'saude', 'outros']);
   const lido = R.lerBackup({ versao: 1, areas: [{ id: 'l', nome: 'Lazer', meta: 0 }, { id: 'm', nome: 'Lazer', meta: 0, grupo: 'outros' }], blocos: [], registros: {} });
   assert.deepEqual(lido.estado.areas.map((a) => a.grupo), ['lazer', 'outros']);
+});
+
+test('lembretes: horário de cada bloco, água por intervalo e aviso da noite', () => {
+  const bi = { id: 'bi', titulo: 'Estudar BI', areaId: '', inicio: '20:00', duracao: 60, dias: [1, 2] };
+  const livro = { id: 'lv', titulo: 'Ler livro', areaId: '', inicio: '10:00', duracao: 30, dias: [1] };
+  const l = R.lembretesPadrao();
+  let e = { ...R.estadoInicial(), blocos: [bi, livro], lembretes: l };
+  const agora = new Date(2026, 11, 28, 8, 0); // segunda
+  const ver = (x, quando = agora) => R.proximosLembretes(x, quando).map((a) => `${R.isoDe(a.quando).slice(8)} ${a.quando.getHours()}:${String(a.quando.getMinutes()).padStart(2, '0')} ${a.titulo}`);
+  assert.deepEqual(ver(e), []); // tudo começa desligado
+
+  e = { ...e, lembretes: R.mudarLembreteDoBloco({ ...l, blocos: { ligado: true, itens: {} } }, livro, { hora: '09:00' }) };
+  assert.deepEqual(ver(e), ['28 9:00 Ler livro', '28 20:00 Estudar BI', '29 20:00 Estudar BI']);
+  assert.deepEqual(ver(e, new Date(2026, 11, 28, 20, 0)), ['29 20:00 Estudar BI']); // horário que já passou não avisa
+  assert.deepEqual(ver({ ...e, registros: { '2026-12-28': { bi: 'feito', lv: 'pulado' } } }), ['29 20:00 Estudar BI']);
+  assert.deepEqual(ver({ ...e, lembretes: R.mudarLembreteDoBloco(e.lembretes, bi, { ligado: false }) }), ['28 9:00 Ler livro']);
+  const voltou = R.mudarLembreteDoBloco(e.lembretes, livro, { hora: '10:00' });
+  assert.equal(R.lembreteDoBloco(voltou, { ...livro, inicio: '11:00' }).hora, '11:00'); // volta a seguir o bloco
+  assert.deepEqual(R.excluirBloco(e, 'lv').lembretes.blocos.itens, {});
+
+  const agua = { ...e, blocos: [], lembretes: { ...l, agua: { ...l.agua, ligado: true } } };
+  assert.equal(ver(agua).length, 7 * 7); // 9h às 21h, de 2 em 2 horas, por 7 dias
+  assert.equal(ver({ ...agua, agua: R.beberAgua(agua.agua, '2026-12-28', 2000) }).length, 6 * 7);
+  assert.match(R.proximosLembretes({ ...agua, agua: R.beberAgua(agua.agua, '2026-12-28', 500) }, agora)[0].texto, /Faltam 1,5 L/);
+
+  const noite = { ...e, lembretes: { ...l, noite: { ligado: true, hora: '21:30' } } };
+  assert.deepEqual(ver(noite).map((x) => x.slice(0, 8)), ['28 21:30', '29 21:30']); // só dias com bloco
+});
+
+test('lembretes: validação, limite e dados antigos', () => {
+  const l = R.lembretesPadrao();
+  assert.equal(R.validarLembretes(l), null);
+  assert.ok(R.validarLembretes({ ...l, agua: { ...l.agua, fim: '08:00' } }));
+  assert.ok(R.validarLembretes({ ...l, noite: { ...l.noite, hora: '' } }));
+  const base = { versao: 1, areas: [], blocos: [], registros: {} };
+  assert.deepEqual(R.lerBackup(base).estado.lembretes, l);
+  assert.equal(R.lerBackup({ ...base, tema: 'x' }).estado.tema, 'escuro');
+  assert.deepEqual(R.lerBackup({ ...base, lembretes: { agua: { ligado: true, intervalo: 1 }, noite: null, blocos: null } }).estado.lembretes, { ...l, agua: { ...l.agua, ligado: true } });
+  const muitos = { ...R.estadoInicial(), lembretes: { ...l, agua: { ligado: true, inicio: '00:00', fim: '23:59', intervalo: 30 } } };
+  assert.equal(R.proximosLembretes(muitos, new Date(2026, 11, 28, 0, 0)).length, 200);
 });

@@ -2,7 +2,7 @@
 
 App Android de rotina diária em que cumprir o que você planejou faz um personagem evoluir. Funciona 100% offline, sem conta, e os dados ficam só no aparelho.
 
-![Quatro telas do app: personagem e missões do dia, calendário do mês, análise de tempo e conquistas](docs/telas.png)
+![Quatro telas do app: personagem e missões do dia, calendário do mês, análise de tempo e configurações de lembretes, as duas últimas no tema claro](docs/telas.png)
 
 *Telas com dados de exemplo.*
 
@@ -20,6 +20,8 @@ Planejar o dia em blocos de horário ajuda, mas manter o hábito é difícil, e 
 - **Calendário:** mostra o que foi feito ou perdido em cada dia.
 - **Análise de tempo:** compara horas de desenvolvimento pessoal, lazer e saúde, por semana ou mês.
 - **Água:** registro diário com meta ajustável.
+- **Lembretes:** notificações locais por bloco, de água em intervalos e no fim do dia, com horários configuráveis.
+- **Aparência:** tema escuro ou claro.
 - **Backup:** exporta e importa todos os dados em JSON, com validação na entrada.
 
 ## Tecnologias
@@ -28,6 +30,7 @@ Planejar o dia em blocos de horário ajuda, mas manter o hábito é difícil, e 
 |---|---|
 | Interface | HTML, CSS e JavaScript puro, sem framework nem bundler |
 | Android | Capacitor 7, com ajustes nativos em Java |
+| Notificações | `@capacitor/local-notifications`, agendadas no próprio aparelho |
 | Dados | `localStorage`, em uma única chave |
 | Testes | `node:test`, nativo do Node.js |
 
@@ -42,6 +45,8 @@ Planejar o dia em blocos de horário ajuda, mas manter o hábito é difícil, e 
 **Dados antigos continuam válidos.** Novos campos são preenchidos na leitura, tanto ao atualizar o app quanto ao importar um backup antigo.
 
 **Privacidade verificável.** A Content Security Policy usa `connect-src 'none'`, que impede o código da página de fazer requisições de rede. Não há login, anúncios nem analytics.
+
+**Lembretes que acompanham o que você faz.** Uma função pura recebe o estado e o horário atual e devolve os avisos dos próximos 7 dias. A cada mudança o app refaz a agenda, então concluir um bloco ou bater a meta de água cancela os avisos que perderam o sentido. Não há servidor de push.
 
 **Integração com o Android.** A [`MainActivity`](android/app/src/main/java/br/wendel/evolution/MainActivity.java) trata o teclado e as barras do sistema no Android 15 ou superior, onde o app ocupa a tela inteira, e integra o botão voltar à navegação do app.
 
@@ -64,7 +69,7 @@ PLAN.md         etapas do trabalho
 
 ## Como rodar
 
-**Testes** (31 testes; precisa do Node.js 20 ou superior):
+**Testes** (33 testes; precisa do Node.js 20 ou superior):
 
 ```bash
 npm install
@@ -100,7 +105,7 @@ O código foi escrito com o Claude Code, assistente de programação com IA. Def
 
 - Só para Android, em português, e ainda fora da Play Store.
 - Os testes automatizados cobrem as regras de negócio. A interface é testada manualmente.
-- Ainda não há lembretes nem notificações.
+- Os lembretes ficam agendados por 7 dias e são renovados ao abrir o app.
 
 ## Créditos
 

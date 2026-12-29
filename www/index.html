@@ -19,6 +19,9 @@
         </button>
       </div>
       <span id="selo-nivel" class="selo" aria-label="Nível 1">Nv 1</span>
+      <button type="button" id="btn-config" class="btn-config" aria-label="Abrir configurações">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="2.6"/><circle cx="9" cy="17" r="2.6"/></svg>
+      </button>
       <button id="btn-novo" class="btn-circulo" type="button" aria-label="Novo bloco">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
       </button>
@@ -63,6 +66,42 @@
         </div>
         <div class="secao-topo"><h3 id="dia-titulo" class="titulo-secao"></h3><span id="dia-progresso" class="progresso-dia"></span></div>
         <ul id="lista-dia" class="cartao lista-dia"></ul>
+      </section>
+
+      <!-- Configurações: abre pelo botão do topo -->
+      <section id="aba-config" class="aba" aria-labelledby="t-config" hidden>
+        <h2 id="t-config" class="titulo-aba">Configurações</h2>
+        <h3 class="titulo-secao">Aparência</h3>
+        <div class="periodos" role="group" aria-label="Tema">
+          <button type="button" data-escolher-tema="escuro">Escuro</button>
+          <button type="button" data-escolher-tema="claro">Claro</button>
+        </div>
+        <h3 class="titulo-secao">Lembretes</h3>
+        <p id="config-aviso" class="cartao config-aviso" role="status" hidden></p>
+
+        <div class="cartao lembrete">
+          <label class="chave-linha"><span><b>Blocos da rotina</b><small>Avisa no horário de cada bloco</small></span><input type="checkbox" role="switch" data-lembrete="blocos.ligado"></label>
+          <ul id="lembretes-blocos" class="lembretes-blocos" hidden></ul>
+        </div>
+
+        <div class="cartao lembrete">
+          <label class="chave-linha"><span><b>Beber água</b><small>Para quando você bate a meta do dia</small></span><input type="checkbox" role="switch" data-lembrete="agua.ligado"></label>
+          <div data-detalhe="agua" hidden>
+            <div class="campo"><label for="l-intervalo">Repetir</label><select id="l-intervalo" data-lembrete="agua.intervalo"></select></div>
+            <div class="linha">
+              <div class="campo"><label for="l-inicio">Primeiro aviso</label><input id="l-inicio" type="time" data-lembrete="agua.inicio"></div>
+              <div class="campo"><label for="l-fim">Último, até</label><input id="l-fim" type="time" data-lembrete="agua.fim"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cartao lembrete">
+          <label class="chave-linha"><span><b>Fim do dia</b><small>Avisa se ainda houver bloco sem marcar</small></span><input type="checkbox" role="switch" data-lembrete="noite.ligado"></label>
+          <div data-detalhe="noite" hidden>
+            <div class="campo"><label for="l-noite">Horário</label><input id="l-noite" type="time" data-lembrete="noite.hora"></div>
+          </div>
+        </div>
+        <p class="ajuda">Os avisos ficam agendados para 7 dias e são renovados sempre que você abre o app.</p>
       </section>
 
       <!-- Rotina -->

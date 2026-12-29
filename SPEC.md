@@ -47,7 +47,6 @@ Nota sobre referências: o app Rise New Hero (referência visual) tem nomes, art
 ### Fora (fica para depois)
 
 - Login, conta ou sincronização entre dispositivos.
-- Lembretes e notificações (**[DECIDIR]**, ver seção 10).
 - Ranking entre usuários.
 - Modelos de dia reutilizáveis.
 - Gráficos históricos além da semana corrente.
@@ -132,13 +131,12 @@ Armazenamento local (localStorage do WebView). Chave única `evolution-v1`. Estr
 
 - Modelos de dia (ex.: "Dia de estudo", "Fim de semana").
 - Gráfico de constância dos últimos 30 dias, no estilo de histórico de hábitos.
-- Lembretes por bloco.
 - Sincronização entre dispositivos, com backend próprio ou serviço de nuvem.
 - Arrastar blocos para reorganizar o dia.
 
 ## 10. Pontos em aberto
 
-1. **[DECIDIR] Lembretes na v1?** Exigem permissão de notificação no Android e agendamento local. Recomendo ficar para a v2.
+1. **Lembretes:** decidido, entraram na versão 1.6 (ver seção 10A).
 2. **[DECIDIR] Dias e áreas padrão** estão bons como estão, ou você quer outras áreas?
 3. **[DECIDIR] Gerar o APK:** você prefere gerar no seu computador (Android Studio) ou liberar o acesso ao SDK nas configurações da conta para eu gerar aqui?
 
@@ -148,7 +146,7 @@ Armazenamento local (localStorage do WebView). Chave única `evolution-v1`. Estr
 - Navegação: Hoje, Rotina, Análise, Conquistas e Resumo (sem aba Metas separada).
 - Gamificação incluída na v1: XP, níveis, fases, missões diárias, conquistas e avisos do sistema.
 - Sem penalidades por falha: uma falha vira missão mais leve no dia seguinte.
-- Lembretes ficam fora da v1, salvo decisão contrária do item 1 acima.
+- **Lembretes** (pedido do Wendel): a tela Configurações, aberta pelo botão do topo, liga e desliga três tipos de aviso, todos desligados no início. Blocos: no horário de início ou em outro escolhido por bloco. Água: do primeiro ao último horário, no intervalo escolhido, até bater a meta. Fim do dia: se houver bloco sem marcar. São notificações locais, agendadas para 7 dias e refeitas a cada mudança e ao abrir o app. Ficam em `lembretes`, incluído no backup.
 - Protótipo de referência: o layout das telas está descrito na seção 5. Os protótipos interativos estão no histórico desta conversa e não são arquivos do projeto.
 
 Decisões registradas durante a implementação (28/12/2026):
@@ -170,6 +168,7 @@ Decisões registradas durante a implementação (28/12/2026):
 - **Calendário** (pedido do Wendel): tocar na data do topo abre o mês. Cada dia tem um ponto verde (tudo feito), amarelo (parte) ou vermelho (perdido), e tocar em um dia lista os blocos e a água daquela data. Dias futuros mostram o que está agendado. Os pontos consideram só os blocos.
 - **Água** (pedido do Wendel): cartão "Beber água" na seção Saúde da aba Hoje, com botões de 200, 300 e 500 ml, "Desfazer último" e meta própria (começa em 2 L; de 500 a 6000 ml). Zera a cada dia. Bater a meta dá 20 XP uma vez por dia. Fica em `agua` (`{ meta, dias: { "AAAA-MM-DD": { meta, goles } } }`), incluído no backup; backups antigos sem esse campo continuam válidos.
 - **Análise** (pedido do Wendel): aba com o tempo gasto por semana ou mês, somando a duração dos blocos feitos. Mostra o total por tipo (desenvolvimento pessoal, lazer e diversão, saúde, outros) e por área. Cada área guarda `grupo`; em dados antigos ele é sugerido pelo nome, e dá para trocar em Rotina. Bloco sem área conta como outros.
+- **Tema claro** (pedido do Wendel): em Configurações dá para escolher Escuro (padrão) ou Claro. A escolha fica em `tema`, incluída no backup. A tela de evolução continua escura nos dois.
 - **Primeiro dia:** sem registros anteriores, as missões não entram em modo de recuperação.
 - **Um só botão de criar** (pedido do Wendel, substitui a seção 5): o "+" do topo aparece em Hoje e em Rotina, sem outros botões de criar nas telas. O formulário começa com "O que você quer criar?": "Bloco" ou "Área". A área pede só o nome, sem horário nem dias. Também dá para criar uma área junto com o bloco, na opção "Criar nova área".
 - **UX:** painel com o personagem em destaque e o mapa de níveis; missões em um único cartão; bloco "Agora" ou "Próximo" destacado; contagem de blocos feitos no dia; atalhos de duração; início sugerido na próxima meia hora; meta com botões de menos e mais; vibração curta ao concluir. Os avisos (F15) aparecem embaixo, acima da navegação, e não no topo, para não cobrir o cabeçalho.

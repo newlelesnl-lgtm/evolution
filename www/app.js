@@ -34,6 +34,7 @@
   function salvar() {
     try { localStorage.setItem(CHAVE, JSON.stringify(R.paraBackup(estado))); }
     catch { avisar('Não foi possível salvar os dados neste aparelho.'); }
+    pedirAgendamento();
   }
 
   const hoje = () => R.isoDe(new Date());
@@ -166,7 +167,7 @@
   function render() {
     const data = hoje();
     const d = R.dataDeIso(data);
-    $('#data-atual').textContent = `${DIAS_LONGOS[d.getDay()]}, ${R.formatarData(data)}`;
+    $('#data-atual').textContent = `${NOMES_DIAS[d.getDay()]}, ${R.formatarData(data)}`;
     const nivel = R.nivelDeXp(xpAtual());
     $('#selo-nivel').textContent = `Nv ${nivel}`;
     $('#selo-nivel').setAttribute('aria-label', `Nível ${nivel}`);
@@ -176,6 +177,7 @@
     renderResumo(data);
     renderCalendario(data);
     renderAnalise(data);
+    renderConfig(data);
   }
 
   // ---------- Hoje ----------
@@ -344,6 +346,112 @@
     mudar((s) => ({ ...s, agua: R.mudarMetaAgua(s.agua, hoje(), meta) }));
     avisar(`Meta de água: ${R.formatarVolume(meta)} por dia.`, 'sucesso');
     focarAgua('[data-agua="meta"]', '[data-agua="mais"]');
+  }
+
+  // ---------- Lembretes ----------
+  // O plugin só existe dentro do app Android; no navegador a tela aparece desligada.
+
+  const CANAL = 'lembretes';
+  const notificacoes = () => (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) || null;
+  let semPermissao = false;
+  const algumLigado = () => ['blocos', 'agua', 'noite'].some((g) => estado.lembretes[g].ligado);
+
+  /** Refaz a agenda do zero: cancela o que estava marcado e agenda os próximos dias. */
+  async function agendarLembretes() {
+    const n = notificacoes();
+    if (!n) return;
+    const { display } = await n.checkPermissions();
+    semPermissao = display !== 'granted';
+    renderConfig(hoje());
+    const { notifications: antigas } = await n.getPending();
+    if (antigas.length) await n.cancel({ notifications: antigas.map(({ id }) => ({ id })) });
+    const avisos = semPermissao ? [] : R.proximosLembretes(estado, new Date());
+    if (!avisos.length) return;
+    await n.createChannel({ id: CANAL, name: 'Lembretes', description: 'Blocos, água e fim do dia', importance: 4 });
+    await n.schedule({
+      notifications: avisos.map((a, i) => ({
+        id: i + 1, title: a.titulo, body: a.texto, channelId: CANAL, schedule: { at: a.quando, allowWhileIdle: true },
+      })),
+    });
+  }
+
+  // Uma agenda por vez, e só a última mudança conta
+  let fila = Promise.resolve();
+  let esperaAgenda = 0;
+  function agendarJa() {
+    clearTimeout(esperaAgenda);
+    esperaAgenda = 0;
+    fila = fila.then(agendarLembretes).catch(() => avisar('Não foi possível agendar os lembretes.'));
+  }
+  function pedirAgendamento() {
+    if (!notificacoes()) return;
+    clearTimeout(esperaAgenda);
+    esperaAgenda = setTimeout(agendarJa, 400);
+  }
+
+  function renderConfig(data) {
+    document.documentElement.dataset.tema = estado.tema;
+    $('meta[name="theme-color"]').content = estado.tema === 'claro' ? '#FFFFFF' : '#140E33';
+    for (const b of $$('[data-escolher-tema]')) b.setAttribute('aria-pressed', String(b.dataset.escolherTema === estado.tema));
+    const l = estado.lembretes;
+    const n = notificacoes();
+    const aviso = $('#config-aviso');
+    aviso.hidden = Boolean(n) && !(semPermissao && algumLigado());
+    aviso.textContent = n ? 'As notificações estão bloqueadas. Permita as notificações do Evolution nos ajustes do Android.' : 'Os lembretes funcionam só no app instalado no celular.';
+    for (const campo of $$('[data-lembrete]')) {
+      const [grupo, nome] = campo.dataset.lembrete.split('.');
+      if (campo.type === 'checkbox') { campo.checked = l[grupo][nome]; campo.disabled = !n; }
+      else if (campo !== document.activeElement) campo.value = l[grupo][nome];
+    }
+    $('[data-detalhe="agua"]').hidden = !l.agua.ligado;
+    $('[data-detalhe="noite"]').hidden = !l.noite.ligado;
+
+    const lista = $('#lembretes-blocos');
+    lista.hidden = !l.blocos.ligado;
+    const ativo = document.activeElement;
+    if (ativo && ativo.type === 'time' && lista.contains(ativo)) return; // não atrapalha quem está digitando
+    const focado = ativo && lista.contains(ativo) ? ativo.dataset.lembreteBloco : null;
+    lista.innerHTML = R.blocosDaRotina(estado.blocos, data).map((b) => {
+      const x = R.lembreteDoBloco(l, b);
+      return `<li>
+        <span class="analise-nome">${esc(b.titulo)}</span>
+        <input type="time" value="${x.hora}" data-hora-bloco="${b.id}" aria-label="Horário do lembrete de ${esc(b.titulo)}" ${x.ligado ? '' : 'disabled'}>
+        <label><input type="checkbox" role="switch" data-lembrete-bloco="${b.id}" aria-label="Lembrete de ${esc(b.titulo)}" ${x.ligado ? 'checked' : ''}></label>
+      </li>`;
+    }).join('') || '<li class="ajuda">Crie um bloco para receber lembretes dele.</li>';
+    if (focado) $$('[data-lembrete-bloco]', lista).find((x) => x.dataset.lembreteBloco === focado).focus();
+  }
+
+  const mudarLembretes = (lembretes) => mudar((s) => ({ ...s, lembretes }));
+
+  async function salvarLembrete(campo) {
+    const [grupo, nome] = campo.dataset.lembrete.split('.');
+    const ligar = campo.type === 'checkbox' && campo.checked;
+    if (ligar) {
+      const n = notificacoes();
+      const { display } = await n.requestPermissions().catch(() => ({ display: 'denied' }));
+      if (display !== 'granted') {
+        renderConfig(hoje());
+        avisar('Sem permissão. Libere as notificações do Evolution nos ajustes do Android.');
+        return;
+      }
+    }
+    const valor = campo.type === 'checkbox' ? campo.checked : nome === 'intervalo' ? Number(campo.value) : campo.value;
+    const novo = { ...estado.lembretes, [grupo]: { ...estado.lembretes[grupo], [nome]: valor } };
+    const erro = R.validarLembretes(novo);
+    if (erro) { campo.value = estado.lembretes[grupo][nome]; avisar(erro); return; }
+    mudarLembretes(novo);
+  }
+
+  function salvarLembreteDoBloco(id, mudanca) {
+    const bloco = estado.blocos.find((b) => b.id === id);
+    if (!bloco || mudanca.hora === '') { renderConfig(hoje()); return; }
+    mudarLembretes(R.mudarLembreteDoBloco(estado.lembretes, bloco, mudanca));
+  }
+
+  function abrirConfig() {
+    if (abaAtual === 'aba-config') window.aoVoltar();
+    else irPara('aba-config');
   }
 
   // ---------- Análise ----------
@@ -806,6 +914,8 @@
       if (ativa) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     }
     $('#btn-novo').hidden = !['aba-hoje', 'aba-rotina', 'aba-calendario'].includes(aba);
+    $('#btn-config').setAttribute('aria-pressed', String(aba === 'aba-config'));
+    $('#btn-config').setAttribute('aria-label', aba === 'aba-config' ? 'Fechar configurações' : 'Abrir configurações');
     $('#btn-calendario').setAttribute('aria-label', aba === 'aba-calendario' ? 'Fechar calendário' : 'Abrir calendário');
     $('#conteudo').scrollTop = 0;
   }
@@ -840,6 +950,8 @@
     else if (t.dataset.ml) beber(t);
     else if (t.dataset.agua) acaoDaAgua(t.dataset.agua);
     else if (t.id === 'btn-calendario') abrirCalendario();
+    else if (t.id === 'btn-config') abrirConfig();
+    else if (t.dataset.escolherTema) mudar((s) => ({ ...s, tema: t.dataset.escolherTema }));
     else if (t.dataset.periodo) { anTipo = t.dataset.periodo; anData = hoje(); renderAnalise(hoje()); }
     else if (t.dataset.mover) { anData = R.moverPeriodo(anTipo, anData, Number(t.dataset.mover)); renderAnalise(hoje()); }
     else if (t.dataset.mes) { calMes = R.somarMeses(calMes, Number(t.dataset.mes)); renderCalendario(hoje()); }
@@ -900,6 +1012,9 @@
   document.addEventListener('change', (ev) => {
     const t = ev.target;
     if (t.dataset.renomear) renomearArea(t);
+    else if (t.dataset.lembrete) salvarLembrete(t);
+    else if (t.dataset.lembreteBloco) salvarLembreteDoBloco(t.dataset.lembreteBloco, { ligado: t.checked });
+    else if (t.dataset.horaBloco) salvarLembreteDoBloco(t.dataset.horaBloco, { hora: t.value });
     else if (t.dataset.grupo) {
       const { grupo: id } = t.dataset;
       mudar((s) => ({ ...s, areas: s.areas.map((a) => (a.id === id ? { ...a, grupo: t.value } : a)) }));
@@ -930,9 +1045,13 @@
   function conferirDia() {
     if (momento() !== ultimoMomento) { ultimoMomento = momento(); render(); }
   }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) conferirDia(); });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) { conferirDia(); pedirAgendamento(); } // renova os 7 dias
+    else if (esperaAgenda) agendarJa(); // não deixa mudança pendente ao sair do app
+  });
   setInterval(conferirDia, 60 * 1000);
 
+  $('#l-intervalo').innerHTML = R.INTERVALOS_AGUA.map((m) => `<option value="${m}">A cada ${R.formatarDuracao(m)}</option>`).join('');
   salvar(); // grava o que foi completado ao carregar dados de versões antigas
   conferirDia();
 })();

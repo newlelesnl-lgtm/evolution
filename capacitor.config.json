@@ -3,6 +3,12 @@
   "appName": "Evolution",
   "webDir": "www",
   "backgroundColor": "#120C2E",
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_lembrete",
+      "iconColor": "#5B2BD6"
+    }
+  },
   "android": {
     "adjustMarginsForEdgeToEdge": "disable"
   }

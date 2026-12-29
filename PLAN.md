@@ -34,11 +34,11 @@ O conteúdo atual de `www/` é um rascunho antigo, com as telas Hoje, Rotina, Me
 ## Andamento (28/12/2026)
 
 - Etapa 0: feita. Node 26, Capacitor 7 instalado.
-- Etapa 1: feita. 31 testes passando em `tests/rules.test.js`.
+- Etapa 1: feita. 33 testes passando em `tests/rules.test.js`.
 - Etapas 2 a 6: feitas e conferidas no navegador em 360 px (criar bloco, validações, XP, "Novo nível", "Evoluiu", resgate único, conquistas, resumo, backup, exclusões). O personagem foi redesenhado em estilo anime a pedido do Wendel e a UX foi revisada (ver SPEC 10A); falta a aprovação visual dele.
 - Etapa 7: APK de teste gerado em 28/12/2026 (`Evolution-1.0.apk`); instalou e abriu no celular do Wendel; falta confirmar em modo avião. Ferramentas em `C:/Users/Home/android-ferramentas` (JDK 21 e Android SDK 35): definir `JAVA_HOME` para o JDK antes do `gradlew`.
-- Etapa 8: em andamento, com o Wendel testando no celular. Versão 1.1 corrigiu o "Salvar" coberto pelo teclado e o botão voltar (confirmados no aparelho). Versão 1.2 permite criar área só com o nome. Versão 1.3 permite editar e excluir blocos pela tela Hoje. Versão 1.4 traz as caixas "Concluído" e "Perdido", o calendário e o controle de água. Versão 1.5 traz a aba Análise.
-- Decisões em aberto da seção 10 do SPEC: usados os padrões (sem lembretes, áreas padrão, APK gerado no computador do Wendel).
+- Etapa 8: em andamento, com o Wendel testando no celular. Versão 1.1 corrigiu o "Salvar" coberto pelo teclado e o botão voltar (confirmados no aparelho). Versão 1.2 permite criar área só com o nome. Versão 1.3 permite editar e excluir blocos pela tela Hoje. Versão 1.4 traz as caixas "Concluído" e "Perdido", o calendário e o controle de água. Versão 1.5 traz a aba Análise. Versão 1.6 traz os lembretes, o tema claro e a tela Configurações.
+- Decisões em aberto da seção 10 do SPEC: usados os padrões (áreas padrão, APK gerado no computador do Wendel).
 
 ## Etapas
 
@@ -122,4 +122,4 @@ Etapa 0 → 1 → 2 → (3, 4, 5 em paralelo) → 6 → 7 → 8. A Etapa 1 é a 
 
 ## Fora do escopo desta versão
 
-Lembretes, ranking, sincronização, login, modelos de dia e publicação na Play Store (ver seção 4 do SPEC).
+Ranking, sincronização, login, modelos de dia e publicação na Play Store (ver seção 4 do SPEC).

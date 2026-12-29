@@ -7,7 +7,7 @@ Você está no projeto **Evolution**, um app pessoal de rotina com gamificação
 1. `SPEC.md`: a fonte de verdade do que o app faz. Em caso de conflito com qualquer outro arquivo, o SPEC vence.
 2. `PLAN.md`: a ordem de trabalho em 8 etapas, com critério de pronto em cada uma.
 
-Siga a ordem do PLAN. Não pule a Etapa 1 (regras puras com testes), porque as telas dependem dela.
+Mudou uma regra? Altere primeiro `www/rules.js` e os testes, e só depois as telas.
 
 ## Regras do projeto
 
@@ -22,14 +22,17 @@ Siga a ordem do PLAN. Não pule a Etapa 1 (regras puras com testes), porque as t
 
 ## Estado atual
 
-- `www/` tem um rascunho antigo, em tema claro, com as abas Hoje, Rotina, Metas e Resumo. Reescreva conforme o SPEC: o layout novo tem tema escuro, abas Hoje, Rotina, Conquistas e Resumo, e as silhuetas do personagem.
-- Ainda não existe `package.json`, `tests/` nem `android/`. Crie na Etapa 0.
+- Versão 1.5 instalada e em uso no celular do Wendel. Etapas 0 a 7 do PLAN feitas; a Etapa 8 (teste no aparelho) está em andamento.
+- Abas: Hoje, Rotina, Análise, Conquistas e Resumo. O calendário abre ao tocar na data do topo.
+- `tests/rules.test.js` cobre as regras. A interface é conferida manualmente, em 360 px de largura.
+- A cada APK novo, aumente `versionCode` e `versionName` em `android/app/build.gradle` e a versão em `package.json`.
+- Branches: `main` tem a versão publicada; as mudanças novas entram em `desenvolvimento`.
 
 ## Comandos úteis
 
 ```bash
 npm install                  # dependências (Capacitor)
-node --test tests/           # testes das regras
+npm test                     # testes das regras
 npx cap sync android         # copia www/ para o projeto Android
 cd android && ./gradlew assembleDebug   # gera o APK de depuração
 ```

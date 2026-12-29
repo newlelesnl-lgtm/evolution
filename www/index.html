@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#140E33">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'">
+  <title>Evolution</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" class="app">
+    <header class="topo">
+      <div class="topo-texto">
+        <h1 class="marca">EVOLUTION</h1>
+        <button type="button" id="btn-calendario" class="data data-btn" aria-label="Abrir calendário">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>
+          <span id="data-atual"></span>
+        </button>
+      </div>
+      <span id="selo-nivel" class="selo" aria-label="Nível 1">Nv 1</span>
+      <button id="btn-novo" class="btn-circulo" type="button" aria-label="Novo bloco">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+
+    <main id="conteudo" class="conteudo">
+      <!-- Hoje -->
+      <section id="aba-hoje" class="aba ativa" aria-labelledby="t-hoje">
+        <h2 id="t-hoje" class="sr-only">Hoje</h2>
+        <div id="painel" class="cartao painel"></div>
+
+        <h3 class="titulo-secao">Missões do dia</h3>
+        <ul id="lista-missoes" class="cartao missoes"></ul>
+
+        <div class="secao-topo"><h3 class="titulo-secao">Blocos de hoje</h3><span id="progresso-dia" class="progresso-dia"></span></div>
+        <ul id="lista-hoje" class="lista"></ul>
+        <div id="vazio-hoje" class="vazio" hidden>
+          <p>Nenhum bloco para hoje. Toque no + no topo para criar.</p>
+        </div>
+
+        <h3 class="titulo-secao">Saúde</h3>
+        <div id="agua" class="cartao agua"></div>
+
+        <aside class="cartao dica" aria-label="Dica">
+          <span class="dica-rotulo">Dica</span>
+          <p id="dica-hoje"></p>
+        </aside>
+      </section>
+
+      <!-- Calendário: abre ao tocar na data do topo -->
+      <section id="aba-calendario" class="aba" aria-labelledby="t-calendario" hidden>
+        <h2 id="t-calendario" class="sr-only">Calendário</h2>
+        <div class="cartao">
+          <div class="mes">
+            <button type="button" class="btn-icone" data-mes="-1" aria-label="Mês anterior">‹</button>
+            <p id="mes-titulo" aria-live="polite"></p>
+            <button type="button" class="btn-icone" data-mes="1" aria-label="Próximo mês">›</button>
+          </div>
+          <div class="cal-semana" aria-hidden="true"><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span><span>Dom</span></div>
+          <div id="cal-dias" class="cal-dias"></div>
+          <p class="legenda"><span class="tudo">Tudo feito</span><span class="parte">Parte</span><span class="perdido">Perdido</span></p>
+        </div>
+        <div class="secao-topo"><h3 id="dia-titulo" class="titulo-secao"></h3><span id="dia-progresso" class="progresso-dia"></span></div>
+        <ul id="lista-dia" class="cartao lista-dia"></ul>
+      </section>
+
+      <!-- Rotina -->
+      <section id="aba-rotina" class="aba" aria-labelledby="t-rotina" hidden>
+        <h2 id="t-rotina" class="titulo-aba">Rotina</h2>
+        <ul id="lista-blocos" class="lista"></ul>
+        <div id="vazio-rotina" class="vazio" hidden>
+          <p>Nenhum bloco ainda. Toque no + no topo para criar o primeiro.</p>
+        </div>
+
+        <h3 class="titulo-secao">Áreas</h3>
+        <ul id="lista-areas" class="lista"></ul>
+      </section>
+
+      <!-- Conquistas -->
+      <section id="aba-conquistas" class="aba" aria-labelledby="t-conq" hidden>
+        <h2 id="t-conq" class="titulo-aba">Conquistas</h2>
+        <p id="contagem-conquistas" class="ajuda"></p>
+        <ul id="grade-conquistas" class="grade"></ul>
+      </section>
+
+      <!-- Resumo -->
+      <section id="aba-analise" class="aba" aria-labelledby="t-analise" hidden>
+        <h2 id="t-analise" class="titulo-aba">Para onde vai seu tempo</h2>
+        <div class="periodos" role="group" aria-label="Período">
+          <button type="button" data-periodo="semana">Semana</button>
+          <button type="button" data-periodo="mes">Mês</button>
+        </div>
+        <div class="mes">
+          <button type="button" class="btn-icone" data-mover="-1" aria-label="Período anterior">‹</button>
+          <p id="analise-periodo" aria-live="polite"></p>
+          <button type="button" class="btn-icone" data-mover="1" aria-label="Próximo período">›</button>
+        </div>
+        <div id="analise"></div>
+      </section>
+
+      <section id="aba-resumo" class="aba" aria-labelledby="t-resumo" hidden>
+        <h2 id="t-resumo" class="titulo-aba">Esta semana</h2>
+        <p id="periodo" class="ajuda"></p>
+        <div class="totais">
+          <div class="cartao total"><span id="total-min" class="numero">0</span><span class="rotulo">minutos</span></div>
+          <div class="cartao total"><span id="total-xp" class="numero">0</span><span class="rotulo">XP</span></div>
+        </div>
+
+        <h3 class="titulo-secao">Por área e metas</h3>
+        <p class="ajuda">Meta é o número de sessões por semana. Use 0 para não ter meta.</p>
+        <ul id="lista-resumo" class="lista"></ul>
+
+        <aside class="cartao dica" aria-label="Dica">
+          <span class="dica-rotulo">Dica</span>
+          <p id="dica-resumo"></p>
+        </aside>
+
+        <h3 class="titulo-secao">Backup</h3>
+        <p class="ajuda">Copie os dados para guardar em outro lugar, ou cole um backup para restaurar.</p>
+        <label for="backup" class="sr-only">Texto do backup</label>
+        <textarea id="backup" rows="5" placeholder="Cole aqui um backup para importar" spellcheck="false"></textarea>
+        <div class="linha-botoes">
+          <button id="btn-copiar" type="button" class="btn secundario">Copiar dados</button>
+          <button id="btn-importar" type="button" class="btn secundario">Importar</button>
+        </div>
+        <p id="msg-backup" class="ajuda" role="status" hidden></p>
+      </section>
+    </main>
+
+    <nav class="abas-nav" aria-label="Navegação">
+      <button type="button" data-aba="aba-hoje" class="ativa" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>
+        <span>Hoje</span>
+      </button>
+      <button type="button" data-aba="aba-rotina">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>
+        <span>Rotina</span>
+      </button>
+      <button type="button" data-aba="aba-analise">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a8.5 8.5 0 1 0 9 9h-9zM15 3.5A7 7 0 0 1 20.5 9H15z"/></svg>
+        <span>Análise</span>
+      </button>
+      <button type="button" data-aba="aba-conquistas">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/></svg>
+        <span>Conquistas</span>
+      </button>
+      <button type="button" data-aba="aba-resumo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>
+        <span>Resumo</span>
+      </button>
+    </nav>
+
+    <!-- Avisos do sistema -->
+    <div id="avisos" class="avisos" role="status" aria-live="polite"></div>
+
+    <!-- Janela inferior do bloco -->
+    <div id="janela-bloco" class="camada" hidden>
+      <div class="fundo-escuro" data-fechar></div>
+      <div class="janela" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="titulo-janela">
+        <div class="janela-topo">
+          <h2 id="titulo-janela">Novo bloco</h2>
+          <button type="button" class="btn-icone" data-fechar aria-label="Fechar">×</button>
+        </div>
+        <form id="form-bloco" class="form" novalidate>
+          <fieldset class="repeticao" id="campo-tipo">
+            <legend>O que você quer criar?</legend>
+            <div class="repeticao-grade">
+              <label><input type="radio" name="tipo" value="bloco" checked><span>Bloco</span></label>
+              <label><input type="radio" name="tipo" value="area"><span>Área</span></label>
+            </div>
+          </fieldset>
+          <div class="campo">
+            <label for="f-titulo">Título</label>
+            <input id="f-titulo" name="titulo" maxlength="60" placeholder="Ex.: Estudar Power BI" autocomplete="off" aria-describedby="e-titulo">
+            <p id="e-titulo" class="erro" hidden></p>
+          </div>
+          <div class="campo">
+            <label for="f-area">Área</label>
+            <select id="f-area" name="area"></select>
+          </div>
+          <div class="campo" id="campo-nova-area" hidden>
+            <label for="f-nova-area">Nome da nova área</label>
+            <input id="f-nova-area" name="novaArea" maxlength="30" placeholder="Ex.: Música" autocomplete="off" aria-describedby="e-novaArea">
+            <p id="e-novaArea" class="erro" hidden></p>
+            <label for="f-grupo" class="rotulo-grupo">Tipo de tempo</label>
+            <select id="f-grupo" name="grupo"></select>
+          </div>
+          <div class="linha">
+            <div class="campo">
+              <label for="f-inicio">Início</label>
+              <input id="f-inicio" type="time" name="inicio" value="08:00" aria-describedby="e-inicio">
+              <p id="e-inicio" class="erro" hidden></p>
+            </div>
+            <div class="campo">
+              <label for="f-duracao">Duração (min)</label>
+              <input id="f-duracao" type="number" name="duracao" min="5" max="480" step="5" value="30" inputmode="numeric" aria-describedby="e-duracao">
+              <p id="e-duracao" class="erro" hidden></p>
+            </div>
+          </div>
+          <div class="atalhos" role="group" aria-label="Durações comuns">
+            <button type="button" data-duracao="15">15 min</button>
+            <button type="button" data-duracao="30">30 min</button>
+            <button type="button" data-duracao="45">45 min</button>
+            <button type="button" data-duracao="60">1 h</button>
+            <button type="button" data-duracao="90">1 h 30</button>
+          </div>
+          <fieldset class="repeticao">
+            <legend>Quando</legend>
+            <div class="repeticao-grade">
+              <label><input type="radio" name="repete" value="semana" checked><span>Toda semana</span></label>
+              <label><input type="radio" name="repete" value="unico"><span>Só um dia</span></label>
+            </div>
+          </fieldset>
+          <div class="campo" id="campo-data" hidden>
+            <label for="f-data">Data</label>
+            <input id="f-data" type="date" name="data" aria-describedby="e-data">
+            <p id="e-data" class="erro" hidden></p>
+          </div>
+          <fieldset class="dias" id="campo-dias" aria-describedby="e-dias">
+            <legend>Dias da semana</legend>
+            <div class="dias-grade">
+              <label><input type="checkbox" name="dia" value="1"><span>Seg</span></label>
+              <label><input type="checkbox" name="dia" value="2"><span>Ter</span></label>
+              <label><input type="checkbox" name="dia" value="3"><span>Qua</span></label>
+              <label><input type="checkbox" name="dia" value="4"><span>Qui</span></label>
+              <label><input type="checkbox" name="dia" value="5"><span>Sex</span></label>
+              <label><input type="checkbox" name="dia" value="6"><span>Sáb</span></label>
+              <label><input type="checkbox" name="dia" value="0"><span>Dom</span></label>
+            </div>
+            <p id="e-dias" class="erro" hidden></p>
+          </fieldset>
+          <button type="button" id="btn-excluir-bloco" class="btn-excluir-discreto" hidden>Excluir bloco</button>
+          <div class="form-rodape">
+            <button type="submit" id="btn-salvar" class="btn principal largo">Salvar bloco</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Confirmação de ações que apagam dados -->
+    <div id="dialogo" class="camada dialogo" hidden>
+      <div class="fundo-escuro" data-cancelar></div>
+      <div class="dialogo-caixa" role="alertdialog" aria-modal="true" aria-labelledby="dialogo-titulo" aria-describedby="dialogo-texto">
+        <h2 id="dialogo-titulo"></h2>
+        <p id="dialogo-texto"></p>
+        <div class="dialogo-botoes">
+          <button type="button" id="dialogo-cancelar" class="btn" data-cancelar>Cancelar</button>
+          <button type="button" id="dialogo-ok" class="btn perigo-cheio">Excluir</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tela de evolução / novo nível -->
+    <div id="celebracao" class="camada celebracao" hidden>
+      <div class="celebracao-conteudo" role="dialog" aria-modal="true" aria-labelledby="cel-titulo">
+        <div id="cel-avatar" class="cel-avatar"></div>
+        <p id="cel-sobre" class="cel-sobre"></p>
+        <h2 id="cel-titulo"></h2>
+        <p id="cel-texto" class="cel-texto"></p>
+        <button type="button" id="cel-continuar" class="btn principal largo">Continuar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="rules.js"></script>
+  <script src="avatar.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

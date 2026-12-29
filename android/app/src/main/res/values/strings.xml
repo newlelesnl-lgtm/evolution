@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Evolution</string>
+    <string name="title_activity_main">Evolution</string>
+    <string name="package_name">br.wendel.evolution</string>
+    <string name="custom_url_scheme">br.wendel.evolution</string>
+</resources>

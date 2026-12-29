@@ -1,0 +1,11 @@
+# Dependências
+node_modules/
+
+# Aplicativos gerados
+*.apk
+*.aab
+
+# Chaves de assinatura e ambiente
+*.jks
+*.keystore
+.env*

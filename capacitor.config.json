@@ -1,0 +1,9 @@
+{
+  "appId": "br.wendel.evolution",
+  "appName": "Evolution",
+  "webDir": "www",
+  "backgroundColor": "#120C2E",
+  "android": {
+    "adjustMarginsForEdgeToEdge": "disable"
+  }
+}
